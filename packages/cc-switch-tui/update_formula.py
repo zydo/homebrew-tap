@@ -40,7 +40,8 @@ def formula(version, sums):
     def entry(key, indent):
         name = ASSETS[key]
         return ' ' * indent + f'url "{base}/{name}"\n' + ' ' * indent + f'sha256 "{digests[name]}"'
-    return f'''class CcSwitchTui < Formula
+    requirement = Path(__file__).with_name('rust_requirement.rb').read_text()
+    return requirement + f'''class CcSwitchTui < Formula
   desc "Independent TUI manager for coding assistant configurations"
   homepage "https://github.com/{REPOSITORY}"
   version "{version}"
@@ -60,7 +61,11 @@ def formula(version, sums):
 
   head do
     url "https://github.com/{REPOSITORY}.git", branch: "main"
-    depends_on "rust" => :build
+    if OS.mac? && Hardware::CPU.intel?
+      depends_on CcSwitchTuiRustRequirement => :build
+    else
+      depends_on "rust" => :build
+    end
   end
 
   def install
