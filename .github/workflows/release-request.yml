@@ -1,0 +1,26 @@
+name: Receive published release request
+on:
+  push:
+    branches: ['release/cc-switch-tui/v*']
+    paths: ['.github/release-requests/cc-switch-tui.json']
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: release-request-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  receive:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main, persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.12'}
+      - name: Validate data-only request against the published source release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_REQUEST_REF: ${{ github.ref }}
+          RELEASE_REQUEST_SHA: ${{ github.sha }}
+        run: python3 packages/cc-switch-tui/receive_release.py

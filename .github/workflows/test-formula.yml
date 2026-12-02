@@ -33,6 +33,7 @@ jobs:
       - name: Test generator and Ruby syntax
         run: |
           python3 packages/cc-switch-tui/test_update_formula.py
+          python3 packages/cc-switch-tui/test_receive_release.py
           python3 .github/tests/test_dependabot_policy.py
           ruby -c Formula/cc-switch-tui.rb
       - name: Install formula in a disposable runner tap

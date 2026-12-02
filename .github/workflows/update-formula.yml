@@ -1,4 +1,5 @@
 name: Update cc-switch-tui formula
+run-name: Update cc-switch-tui formula to ${{ inputs.version || 'latest' }}
 on:
   workflow_dispatch:
     inputs:
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   prepare:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     outputs:
       base: ${{ steps.base.outputs.sha }}
     steps:
@@ -22,7 +23,9 @@ jobs:
         with: {persist-credentials: false}
       - id: base
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Generate from published checksums, never downloaded Ruby
+      - name: Install checksum signature verifier
+        run: sudo apt-get update && sudo apt-get install -y minisign
+      - name: Generate from published signed checksums, never downloaded Ruby
         env:
           VERSION: ${{ inputs.version }}
         run: python3 packages/cc-switch-tui/update_formula.py --version "$VERSION"
@@ -34,7 +37,7 @@ jobs:
     with: {candidate: true}
   update:
     needs: [prepare, test]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       pull-requests: write
@@ -56,9 +59,22 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           version="$(sed -n 's/^  version "\([0-9.]*\)"/\1/p' Formula/cc-switch-tui.rb)"
           test -n "$version"
+          existing="$(gh pr list --state open --json headRefName --jq '.[] | select(.headRefName | startswith("formula/cc-switch-tui-'"$version"'-")) | .headRefName')"
+          if test -n "$existing"; then
+            gh workflow run test-formula.yml --ref "$existing"
+            exit 0
+          fi
+          current="$(git show HEAD:Formula/cc-switch-tui.rb | sed -n 's/^  version "\([0-9.]*\)"/\1/p')"
+          VERSION="$version" CURRENT="$current" python3 - <<'PY'
+          import os
+          version = tuple(map(int, os.environ['VERSION'].split('.')))
+          current = os.environ['CURRENT']
+          if current and version < tuple(map(int, current.split('.'))):
+              raise SystemExit('Refusing stable formula downgrade')
+          PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          branch="formula/cc-switch-tui-${version}-${GITHUB_RUN_ID}"
+          branch="formula/cc-switch-tui-${version}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git switch -c "$branch"
           git commit -m "brew: update cc-switch-tui to $version"
           git push origin "HEAD:refs/heads/$branch"
