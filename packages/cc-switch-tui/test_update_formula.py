@@ -1,5 +1,9 @@
 import importlib.util
 import unittest
+import json
+import tempfile
+from unittest.mock import patch
+import subprocess
 from pathlib import Path
 spec = importlib.util.spec_from_file_location('update_formula', Path(__file__).with_name('update_formula.py'))
 module = importlib.util.module_from_spec(spec)
@@ -22,6 +26,23 @@ class FormulaTests(unittest.TestCase):
         self.assertTrue(text.startswith(requirement))
         self.assertNotIn('require_relative', text)
         self.assertIn('depends_on CcSwitchTuiRustRequirement', text)
+
+    def test_signature_verification_uses_the_pinned_public_key(self):
+        with patch.object(module.subprocess, 'run') as run:
+            module.verify_checksums('checksum fixture', 'signature fixture')
+            args = run.call_args.args[0]
+            self.assertEqual(args[:2], ['minisign', '-Vm'])
+            self.assertIn(str(Path(__file__).with_name('minisign.pub')), args)
+            self.assertTrue(run.call_args.kwargs['check'])
+
+    def test_invalid_checksum_signature_cannot_write_a_formula(self):
+        release = {'tag_name': 'v0.1.0', 'draft': False, 'prerelease': False,
+                   'assets': [{'name': name} for name in set(module.ASSETS.values()) | {'checksums.txt', 'checksums.txt.minisig'}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)/'formula.rb'
+            with patch('sys.argv', ['update_formula.py', '--version', '0.1.0', '--output', str(output)]), patch.object(module, 'fetch', side_effect=[json.dumps(release), 'checksums', 'invalid signature']), patch.object(module, 'verify_checksums', side_effect=subprocess.CalledProcessError(1, 'minisign')):
+                with self.assertRaises(subprocess.CalledProcessError):module.main()
+            self.assertFalse(output.exists())
 
     def test_invalid_data_cannot_become_ruby_code(self):
         for version in ['0.1.0"; system("false")', 'latest', 'v0.1.0', '0.1.0-rc1']:

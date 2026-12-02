@@ -3,6 +3,8 @@
 import argparse
 import json
 import re
+import subprocess
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -19,6 +21,17 @@ def fetch(url):
     request = urllib.request.Request(url, headers={'User-Agent': 'homebrew-formula-maintenance'})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read(2 * 1024 * 1024).decode('utf-8')
+
+
+def verify_checksums(sums, signature):
+    public_key = Path(__file__).with_name('minisign.pub')
+    with tempfile.TemporaryDirectory(prefix='formula-checksums-') as tmp:
+        root = Path(tmp)
+        data = root / 'checksums.txt'
+        sig = root / 'checksums.txt.minisig'
+        data.write_text(sums)
+        sig.write_text(signature)
+        subprocess.run(['minisign', '-Vm', str(data), '-p', str(public_key), '-x', str(sig)], check=True)
 
 
 def formula(version, sums):
@@ -107,10 +120,12 @@ def main():
         raise ValueError('Only published stable releases can update the formula')
     if requested and tag != f'v{requested}':
         raise ValueError('Release version mismatch')
-    expected = set(ASSETS.values()) | {'checksums.txt'}
+    expected = set(ASSETS.values()) | {'checksums.txt', 'checksums.txt.minisig'}
     if not expected <= {item['name'] for item in release['assets']}:
         raise ValueError('Required release assets are missing')
     sums = fetch(f'https://github.com/{REPOSITORY}/releases/download/{tag}/checksums.txt')
+    signature = fetch(f'https://github.com/{REPOSITORY}/releases/download/{tag}/checksums.txt.minisig')
+    verify_checksums(sums, signature)
     args.output.write_text(formula(tag[1:], sums))
     print(tag)
 
