@@ -11,6 +11,18 @@ spec.loader.exec_module(module)
 
 
 class FormulaTests(unittest.TestCase):
+    def test_api_token_is_not_attached_to_asset_downloads_or_redirect_headers(self):
+        for url, expected in [
+            ('https://api.github.com/repos/zydo/cc-switch-tui/releases/latest', 'Bearer fixture'),
+            ('https://github.com/zydo/cc-switch-tui/releases/download/v0.1.0/checksums.txt', None),
+        ]:
+            with patch.dict(module.os.environ, {'GH_TOKEN': 'fixture'}), patch.object(module.urllib.request, 'urlopen') as open_url:
+                open_url.return_value.__enter__.return_value.read.return_value = b'{}'
+                module.fetch(url)
+                request = open_url.call_args.args[0]
+                self.assertEqual(request.get_header('Authorization'), expected)
+                self.assertNotIn('Authorization', request.headers)
+
     def test_stable_formula_uses_immutable_assets_and_checksums(self):
         sums = '\n'.join('a' * 64 + '  ' + name for name in module.ASSETS.values())
         result = module.formula('0.1.0', sums)

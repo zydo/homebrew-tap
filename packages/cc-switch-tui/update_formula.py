@@ -2,11 +2,13 @@
 """Generate one formula from validated release data, never from downloaded code."""
 import argparse
 import json
+import os
 import re
 import subprocess
 import tempfile
 import urllib.error
 import urllib.request
+import urllib.parse
 from pathlib import Path
 
 REPOSITORY = 'zydo/cc-switch-tui'
@@ -19,6 +21,9 @@ ASSETS = {
 
 def fetch(url):
     request = urllib.request.Request(url, headers={'User-Agent': 'homebrew-formula-maintenance'})
+    if urllib.parse.urlsplit(url).hostname == 'api.github.com':
+        if token := os.environ.get('GH_TOKEN'):
+            request.add_unredirected_header('Authorization', f'Bearer {token}')
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read(2 * 1024 * 1024).decode('utf-8')
 

@@ -28,6 +28,7 @@ jobs:
       - name: Generate from published signed checksums, never downloaded Ruby
         env:
           VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: python3 packages/cc-switch-tui/update_formula.py --version "$VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: formula-candidate, path: Formula/cc-switch-tui.rb, if-no-files-found: error}
