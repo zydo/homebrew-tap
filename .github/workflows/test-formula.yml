@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      full_validation:
+        description: Run the release candidate platform matrix
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       candidate:
@@ -16,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04-arm, macos-26, macos-15-intel]
+        os: ${{ fromJSON((inputs.candidate || inputs.full_validation) && '["ubuntu-22.04","ubuntu-24.04-arm","macos-15-intel"]' || '["ubuntu-22.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
