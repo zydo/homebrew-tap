@@ -48,9 +48,11 @@ jobs:
           HOMEBREW_NO_ANALYTICS: '1'
         run: |
           set -euo pipefail
-          args=()
-          if ! grep -q '^  version ' Formula/cc-switch-tui.rb; then args=(--HEAD); fi
-          brew install "${args[@]}" zydo/tap/cc-switch-tui
+          if grep -q '^  version ' Formula/cc-switch-tui.rb; then
+            brew install zydo/tap/cc-switch-tui
+          else
+            brew install --HEAD zydo/tap/cc-switch-tui
+          fi
           brew test zydo/tap/cc-switch-tui
   required-formula:
     name: Required formula checks
