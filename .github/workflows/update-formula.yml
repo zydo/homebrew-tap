@@ -1,0 +1,67 @@
+name: Update cc-switch-tui formula
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Published stable version (empty means latest)'
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: update-formula
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Generate from published checksums, never downloaded Ruby
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python3 packages/cc-switch-tui/update_formula.py --version "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: formula-candidate, path: Formula/cc-switch-tui.rb, if-no-files-found: error}
+  test:
+    needs: prepare
+    uses: ./.github/workflows/test-formula.yml
+    with: {candidate: true}
+  update:
+    needs: [prepare, test]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: formula-candidate, path: Formula}
+      - name: Propose only the tested formula without bypassing protected main
+        env:
+          EXPECTED_BASE: ${{ needs.prepare.outputs.base }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_BASE"
+          git add Formula/cc-switch-tui.rb
+          if git diff --cached --quiet; then exit 0; fi
+          version="$(sed -n 's/^  version "\([0-9.]*\)"/\1/p' Formula/cc-switch-tui.rb)"
+          test -n "$version"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="formula/cc-switch-tui-${version}-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git commit -m "brew: update cc-switch-tui to $version"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --base main --head "$branch" --title "brew: update cc-switch-tui to $version" --body 'Generated from a published release and tested on all supported Homebrew platforms. Human approval is required; this is not a Dependabot update.'
+          # GITHUB_TOKEN pushes do not trigger push/PR CI; dispatch the required check explicitly.
+          gh workflow run test-formula.yml --ref "$branch"
