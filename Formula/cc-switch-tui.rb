@@ -29,21 +29,21 @@ end
 class CcSwitchTui < Formula
   desc "Independent TUI manager for coding assistant configurations"
   homepage "https://github.com/zydo/cc-switch-tui"
-  version "0.1.3"
+  version "0.1.4"
   license "MIT"
 
   on_macos do
-    url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.3/cc-switch-tui-darwin-universal.tar.gz"
-    sha256 "ac1ece9d5ed660a74110f1bcd75e0d4a8c9a4b07f2409a9394277f767e1c268c"
+    url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.4/cc-switch-tui-darwin-universal.tar.gz"
+    sha256 "f34d4549c2962cb0e966c2bfc64a46743e85a2405d1a71f73266293a23501012"
   end
   on_linux do
     on_intel do
-      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.3/cc-switch-tui-linux-x64-musl.tar.gz"
-      sha256 "a42d63264206ff5fe334e5538706bb3053e20be19a9ecc2390cc33c61f59f3e8"
+      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.4/cc-switch-tui-linux-x64-musl.tar.gz"
+      sha256 "275631ed890db8074072e22a62363f1679b37d0915a0f086e9ffcfc1362409fd"
     end
     on_arm do
-      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.3/cc-switch-tui-linux-arm64-musl.tar.gz"
-      sha256 "c22a639a81ee7a6bad5a3dd174884656e7f17218a60d462fae7e56af5bf68c16"
+      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.4/cc-switch-tui-linux-arm64-musl.tar.gz"
+      sha256 "aba509e628daeaa80c91b3ab2738ab040c83ecc6eacb4e9ccd4803702f7ac6f0"
     end
   end
 
@@ -73,7 +73,7 @@ class CcSwitchTui < Formula
     ENV["CLAUDE_CONFIG_DIR"] = testpath/".claude"
     ENV["CODEX_HOME"] = testpath/".codex"
     assert_match "Usage:", shell_output("#{bin}/cc-switch-tui --help")
-    assert_match "cc-switch-tui 0.1.3", shell_output("#{bin}/cc-switch-tui --version") unless build.head?
+    assert_match "cc-switch-tui 0.1.4", shell_output("#{bin}/cc-switch-tui --version") unless build.head?
     assert_match "cc-switch-tui", shell_output("#{bin}/cc-switch-tui completions bash")
     refute_path_exists testpath/".cc-switch"
   end
