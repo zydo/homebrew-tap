@@ -29,21 +29,21 @@ end
 class CcSwitchTui < Formula
   desc "Independent TUI manager for coding assistant configurations"
   homepage "https://github.com/zydo/cc-switch-tui"
-  version "0.1.4"
-  license "MIT"
+  version "0.1.5"
+  license all_of: ["MIT", :cannot_represent]
 
   on_macos do
-    url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.4/cc-switch-tui-darwin-universal.tar.gz"
-    sha256 "f34d4549c2962cb0e966c2bfc64a46743e85a2405d1a71f73266293a23501012"
+    url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.5/cc-switch-tui-darwin-universal.tar.gz"
+    sha256 "0705cc0460a0458383db6109271ab8e74f26cb5e4848528ef73b3cdc7973c86d"
   end
   on_linux do
     on_intel do
-      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.4/cc-switch-tui-linux-x64-musl.tar.gz"
-      sha256 "275631ed890db8074072e22a62363f1679b37d0915a0f086e9ffcfc1362409fd"
+      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.5/cc-switch-tui-linux-x64-musl.tar.gz"
+      sha256 "3bdcdb90ab7573df657705e4f626d94561c7519858d353bad8fee92df0601f45"
     end
     on_arm do
-      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.4/cc-switch-tui-linux-arm64-musl.tar.gz"
-      sha256 "aba509e628daeaa80c91b3ab2738ab040c83ecc6eacb4e9ccd4803702f7ac6f0"
+      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.5/cc-switch-tui-linux-arm64-musl.tar.gz"
+      sha256 "616c445e8913838dacf204754f42f490e34837b5b823d3aa2b3a8dd794ecfcd1"
     end
   end
 
@@ -73,7 +73,7 @@ class CcSwitchTui < Formula
     ENV["CLAUDE_CONFIG_DIR"] = testpath/".claude"
     ENV["CODEX_HOME"] = testpath/".codex"
     assert_match "Usage:", shell_output("#{bin}/cc-switch-tui --help")
-    assert_match "cc-switch-tui 0.1.4", shell_output("#{bin}/cc-switch-tui --version") unless build.head?
+    assert_match "cc-switch-tui 0.1.5", shell_output("#{bin}/cc-switch-tui --version") unless build.head?
     assert_match "cc-switch-tui", shell_output("#{bin}/cc-switch-tui completions bash")
     refute_path_exists testpath/".cc-switch"
   end
