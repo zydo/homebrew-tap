@@ -29,21 +29,21 @@ end
 class CcSwitchTui < Formula
   desc "Independent TUI manager for coding assistant configurations"
   homepage "https://github.com/zydo/cc-switch-tui"
-  version "0.1.5"
+  version "0.1.6"
   license all_of: ["MIT", :cannot_represent]
 
   on_macos do
-    url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.5/cc-switch-tui-darwin-universal.tar.gz"
-    sha256 "0705cc0460a0458383db6109271ab8e74f26cb5e4848528ef73b3cdc7973c86d"
+    url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.6/cc-switch-tui-darwin-universal.tar.gz"
+    sha256 "3f3da1679a28a7f19975bf8f960d741a91563724891f7b1d241292986747c737"
   end
   on_linux do
     on_intel do
-      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.5/cc-switch-tui-linux-x64-musl.tar.gz"
-      sha256 "3bdcdb90ab7573df657705e4f626d94561c7519858d353bad8fee92df0601f45"
+      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.6/cc-switch-tui-linux-x64-musl.tar.gz"
+      sha256 "e19e7d510594da52271cec6274ee6c8ad600a889bc4f714af3ac9dac93dc98d5"
     end
     on_arm do
-      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.5/cc-switch-tui-linux-arm64-musl.tar.gz"
-      sha256 "616c445e8913838dacf204754f42f490e34837b5b823d3aa2b3a8dd794ecfcd1"
+      url "https://github.com/zydo/cc-switch-tui/releases/download/v0.1.6/cc-switch-tui-linux-arm64-musl.tar.gz"
+      sha256 "249212a6eb17d432eccedccc280cc7d91d31af49c725ec853ecb5eccaebd996e"
     end
   end
 
@@ -73,7 +73,7 @@ class CcSwitchTui < Formula
     ENV["CLAUDE_CONFIG_DIR"] = testpath/".claude"
     ENV["CODEX_HOME"] = testpath/".codex"
     assert_match "Usage:", shell_output("#{bin}/cc-switch-tui --help")
-    assert_match "cc-switch-tui 0.1.5", shell_output("#{bin}/cc-switch-tui --version") unless build.head?
+    assert_match "cc-switch-tui 0.1.6", shell_output("#{bin}/cc-switch-tui --version") unless build.head?
     assert_match "cc-switch-tui", shell_output("#{bin}/cc-switch-tui completions bash")
     refute_path_exists testpath/".cc-switch"
   end
