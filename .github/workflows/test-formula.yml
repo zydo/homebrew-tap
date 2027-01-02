@@ -12,7 +12,63 @@ on:
 permissions:
   contents: read
 jobs:
+  changes:
+    name: Detect formula changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      formula: ${{ steps.diff.outputs.formula }}
+    steps:
+      - id: diff
+        name: Skip the formula install when no formula changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          def formula_path(path):
+              return path.startswith('Formula/') or path == '.github/workflows/test-formula.yml'
+          def decide():
+              event = os.environ['EVENT']
+              if event == 'workflow_dispatch':
+                  return 'true', 'Manual run: install the formula.'
+              if event == 'pull_request':
+                  base, head = os.environ.get('BASE', ''), os.environ.get('HEAD', '')
+              elif event == 'push':
+                  base, head = os.environ.get('BEFORE', ''), os.environ.get('SHA', '')
+                  if base == '0' * 40:
+                      return 'true', 'New branch: install the formula.'
+              else:
+                  return 'true', 'Unknown event: install the formula.'
+              if not (re.fullmatch('[0-9a-f]{40}', base or '') and re.fullmatch('[0-9a-f]{40}', head or '')):
+                  return 'true', 'Commits unknown: install the formula.'
+              try:
+                  compare = json.loads(subprocess.check_output(
+                      ['gh', 'api', f"repos/{os.environ['GH_REPO']}/compare/{base}...{head}"]))
+                  files = compare.get('files')
+              except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+                  return 'true', 'Comparison unavailable: install the formula.'
+              if not files or len(files) >= 300:
+                  return 'true', 'Changed files unknown or truncated: install the formula.'
+              paths = [path for entry in files
+                       for path in (entry.get('filename'), entry.get('previous_filename')) if path]
+              if any(formula_path(path) for path in paths):
+                  return 'true', 'Formula inputs changed: install the formula.'
+              return 'false', 'No formula change: skip the install.'
+          formula, reason = decide()
+          print(reason)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'formula={formula}\n')
+          PY
   test:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.formula == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -45,10 +101,26 @@ jobs:
   required-formula:
     name: Required formula checks
     if: always()
-    needs: test
+    needs: [changes, test]
     runs-on: ubuntu-24.04
     steps:
-      - name: Require all formula platforms
+      - name: Require formula checks when a formula changed
         env:
-          RESULT: ${{ needs.test.result }}
-        run: test "$RESULT" = success
+          RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.loads(os.environ['RESULTS'])
+          def result(name):
+              return (results.get(name) or {}).get('result')
+          if result('changes') != 'success':
+              raise SystemExit(str(results))
+          formula = ((results.get('changes') or {}).get('outputs') or {}).get('formula') == 'true'
+          manual = os.environ['EVENT'] == 'workflow_dispatch'
+          if formula or manual:
+              if result('test') != 'success':
+                  raise SystemExit(str(results))
+          elif result('test') not in ('skipped', 'success'):
+              raise SystemExit(str(results))
+          PY
